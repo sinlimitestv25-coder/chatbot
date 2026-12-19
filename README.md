@@ -34,17 +34,15 @@
 - [Auth.js](https://authjs.dev)
   - Simple and secure authentication
 
-## Model Providers
+## Modelos (gratuitos)
 
-This template uses the [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) to access multiple AI models through a unified interface. Models are configured in `lib/ai/models.ts` with per-model provider routing. Included models: Mistral, Moonshot, DeepSeek, OpenAI, and xAI.
+Los modelos se configuran en `lib/ai/models.ts` y se conectan en `lib/ai/providers.ts`. Cada id tiene el formato `<proveedor>/<modelo>`. Proveedores incluidos, todos con plan gratuito:
 
-### AI Gateway Authentication
+- **Google Gemini**: `GOOGLE_GENERATIVE_AI_API_KEY` ([clave](https://aistudio.google.com/apikey))
+- **Groq**: `GROQ_API_KEY` ([clave](https://console.groq.com/keys))
+- **OpenRouter** (modelos `:free`): `OPENROUTER_API_KEY` ([clave](https://openrouter.ai/keys))
 
-**For Vercel deployments**: Authentication is handled automatically via OIDC tokens.
-
-**For non-Vercel deployments**: You need to provide an AI Gateway API key by setting the `AI_GATEWAY_API_KEY` environment variable in your `.env.local` file.
-
-With the [AI SDK](https://ai-sdk.dev/docs/introduction), you can also switch to direct LLM providers like [OpenAI](https://openai.com), [Anthropic](https://anthropic.com), [Cohere](https://cohere.com/), and [many more](https://ai-sdk.dev/providers/ai-sdk-providers) with just a few lines of code.
+Alcanza con una sola clave para empezar. Los planes gratuitos tienen límites de uso y cambian seguido.
 
 ## Deploy Your Own
 

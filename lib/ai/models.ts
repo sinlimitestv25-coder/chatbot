@@ -1,11 +1,14 @@
-export const DEFAULT_CHAT_MODEL = "moonshotai/kimi-k2.5";
+// Modelos con plan gratuito. Cada id tiene el formato "<proveedor>/<modelo>".
+// El proveedor ("google", "groq" u "openrouter") decide qué clave de API se usa
+// (ver lib/ai/providers.ts). Los planes gratuitos cambian seguido: si un modelo
+// deja de responder, se corrige acá.
+export const DEFAULT_CHAT_MODEL = "google/gemini-2.5-flash";
 
 export const titleModel = {
-  id: "moonshotai/kimi-k2.5",
-  name: "Kimi K2.5",
-  provider: "moonshotai",
+  id: "google/gemini-2.5-flash-lite",
+  name: "Gemini 2.5 Flash-Lite",
+  provider: "google",
   description: "Fast model for title generation",
-  gatewayOrder: ["fireworks", "bedrock"],
 };
 
 export type ModelCapabilities = {
@@ -19,135 +22,62 @@ export type ChatModel = {
   name: string;
   provider: string;
   description: string;
-  gatewayOrder?: string[];
-  reasoningEffort?: "none" | "minimal" | "low" | "medium" | "high";
+  capabilities: ModelCapabilities;
+  reasoningEffort?: "low" | "medium" | "high";
 };
 
 export const chatModels: ChatModel[] = [
   {
-    id: "deepseek/deepseek-v3.2",
-    name: "DeepSeek V3.2",
-    provider: "deepseek",
-    description: "Fast and capable model with tool use",
-    gatewayOrder: ["bedrock", "deepinfra"],
+    id: "google/gemini-2.5-flash",
+    name: "Gemini 2.5 Flash",
+    provider: "google",
+    description: "Google, equilibrado, con imágenes y herramientas",
+    capabilities: { tools: true, vision: true, reasoning: true },
   },
   {
-    id: "moonshotai/kimi-k2.5",
-    name: "Kimi K2.5",
-    provider: "moonshotai",
-    description: "Moonshot AI flagship model",
-    gatewayOrder: ["fireworks", "bedrock"],
+    id: "google/gemini-2.5-flash-lite",
+    name: "Gemini 2.5 Flash-Lite",
+    provider: "google",
+    description: "Google, el más rápido y con más cupo gratis",
+    capabilities: { tools: true, vision: true, reasoning: false },
   },
   {
-    id: "openai/gpt-oss-20b",
-    name: "GPT OSS 20B",
-    provider: "openai",
-    description: "Compact reasoning model",
-    gatewayOrder: ["groq", "bedrock"],
-    reasoningEffort: "low",
+    id: "groq/llama-3.3-70b-versatile",
+    name: "Llama 3.3 70B",
+    provider: "groq",
+    description: "Groq, muy rápido, con herramientas",
+    capabilities: { tools: true, vision: false, reasoning: false },
   },
   {
-    id: "openai/gpt-oss-120b",
+    id: "groq/openai/gpt-oss-120b",
     name: "GPT OSS 120B",
-    provider: "openai",
-    description: "Open-source 120B parameter model",
-    gatewayOrder: ["fireworks", "bedrock"],
+    provider: "groq",
+    description: "Groq, razonamiento abierto de 120B",
+    capabilities: { tools: true, vision: false, reasoning: true },
     reasoningEffort: "low",
   },
   {
-    id: "xai/grok-4.1-fast-non-reasoning",
-    name: "Grok 4.1 Fast",
-    provider: "xai",
-    description: "Fast non-reasoning model with tool use",
-    gatewayOrder: ["xai"],
+    id: "openrouter/meta-llama/llama-3.3-70b-instruct:free",
+    name: "Llama 3.3 70B (OpenRouter)",
+    provider: "openrouter",
+    description: "OpenRouter, versión gratuita",
+    capabilities: { tools: true, vision: false, reasoning: false },
+  },
+  {
+    id: "openrouter/openai/gpt-oss-20b:free",
+    name: "GPT OSS 20B (OpenRouter)",
+    provider: "openrouter",
+    description: "OpenRouter, razonamiento compacto gratuito",
+    capabilities: { tools: true, vision: false, reasoning: true },
+    reasoningEffort: "low",
   },
 ];
 
-export async function getCapabilities(): Promise<
-  Record<string, ModelCapabilities>
-> {
-  const results = await Promise.all(
-    chatModels.map(async (model) => {
-      try {
-        const res = await fetch(
-          `https://ai-gateway.vercel.sh/v1/models/${model.id}/endpoints`,
-          { next: { revalidate: 86_400 } }
-        );
-        if (!res.ok) {
-          return [model.id, { tools: false, vision: false, reasoning: false }];
-        }
-
-        const json = await res.json();
-        const endpoints = json.data?.endpoints ?? [];
-        const params = new Set(
-          endpoints.flatMap(
-            (e: { supported_parameters?: string[] }) =>
-              e.supported_parameters ?? []
-          )
-        );
-        const inputModalities = new Set(
-          json.data?.architecture?.input_modalities ?? []
-        );
-
-        return [
-          model.id,
-          {
-            tools: params.has("tools"),
-            vision: inputModalities.has("image"),
-            reasoning: params.has("reasoning"),
-          },
-        ];
-      } catch {
-        return [model.id, { tools: false, vision: false, reasoning: false }];
-      }
-    })
-  );
-
-  return Object.fromEntries(results);
+export function getCapabilities(): Record<string, ModelCapabilities> {
+  return Object.fromEntries(chatModels.map((m) => [m.id, m.capabilities]));
 }
 
 export const isDemo = process.env.IS_DEMO === "1";
-
-type GatewayModel = {
-  id: string;
-  name: string;
-  type?: string;
-  tags?: string[];
-};
-
-export type GatewayModelWithCapabilities = ChatModel & {
-  capabilities: ModelCapabilities;
-};
-
-export async function getAllGatewayModels(): Promise<
-  GatewayModelWithCapabilities[]
-> {
-  try {
-    const res = await fetch("https://ai-gateway.vercel.sh/v1/models", {
-      next: { revalidate: 86_400 },
-    });
-    if (!res.ok) {
-      return [];
-    }
-
-    const json = await res.json();
-    return (json.data ?? [])
-      .filter((m: GatewayModel) => m.type === "language")
-      .map((m: GatewayModel) => ({
-        id: m.id,
-        name: m.name,
-        provider: m.id.split("/")[0],
-        description: "",
-        capabilities: {
-          tools: m.tags?.includes("tool-use") ?? false,
-          vision: m.tags?.includes("vision") ?? false,
-          reasoning: m.tags?.includes("reasoning") ?? false,
-        },
-      }));
-  } catch {
-    return [];
-  }
-}
 
 export function getActiveModels(): ChatModel[] {
   return chatModels;
