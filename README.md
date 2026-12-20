@@ -44,6 +44,10 @@ Los modelos se configuran en `lib/ai/models.ts` y se conectan en `lib/ai/provide
 
 Alcanza con una sola clave para empezar. Los planes gratuitos tienen límites de uso y cambian seguido.
 
+## Variables de entorno en Vercel
+
+Para que funcione en Vercel hacen falta `AUTH_SECRET`, `POSTGRES_URL` (base Neon) y al menos una clave de modelo (ver arriba). El build ejecuta las migraciones de la base antes de compilar.
+
 ## Deploy Your Own
 
 You can deploy your own version of Chatbot to Vercel with one click:
